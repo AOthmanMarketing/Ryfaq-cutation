@@ -1,0 +1,676 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>JEMILY Digital Experience Blueprint</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/3.9.1/chart.min.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,600;1,400&family=Lato:wght@300;400;700&display=swap');
+
+        body {
+            font-family: 'Lato', sans-serif;
+            background-color: #FAFAF9; /* Stone 50 */
+            color: #44403C; /* Stone 700 */
+        }
+        
+        h1, h2, h3, .serif {
+            font-family: 'Playfair Display', serif;
+        }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #F5F5F4; 
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #D6D3D1; 
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #A8A29E; 
+        }
+
+        /* Tree View Styling without SVG */
+        .tree-node {
+            position: relative;
+            padding-left: 20px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .tree-node:before {
+            content: '';
+            position: absolute;
+            left: 0;
+            top: 0;
+            bottom: 0;
+            width: 2px;
+            background-color: #E7E5E4;
+        }
+        .tree-node:last-child:before {
+            height: 12px; /* Connect only to the label */
+        }
+        .tree-connector:before {
+            content: '';
+            position: absolute;
+            left: 0;
+            top: 12px;
+            width: 15px;
+            height: 2px;
+            background-color: #E7E5E4;
+        }
+
+        /* Wireframe Component Styling */
+        .wireframe-box {
+            transition: all 0.3s ease;
+        }
+        .wireframe-box:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+            border-color: #A8A29E;
+        }
+        .wireframe-selected {
+            border-color: #44403C !important;
+            background-color: #F5F5F4;
+            box-shadow: 0 0 0 2px #44403C inset;
+        }
+
+        /* Chart Container */
+        .chart-container {
+            position: relative;
+            width: 100%;
+            max-width: 500px;
+            margin-left: auto;
+            margin-right: auto;
+            height: 300px;
+            max-height: 400px;
+        }
+    </style>
+    <!-- Chosen Palette: Warm Neutrals (Stone) with Soft Accents (Blue/Rose) -->
+    <!-- Application Structure Plan: 
+         The app is designed as an "Interactive Blueprint Explorer" divided into 4 functional tabs:
+         1. Dashboard & Architecture: High-level metrics and an interactive tree visualization of the sitemap hierarchy to understand scale and structure.
+         2. UX & UI Rules: Interactive cards toggling between Desktop/Mobile logic and highlighting conversion drivers.
+         3. Template Simulator: A core interactive feature where users select a page type (Home, Product, Checkout) and explore a block-level wireframe. Clicking blocks reveals detailed requirements from the blueprint.
+         4. Tech Specs: A checklist view of SEO and technical requirements.
+         This structure allows stakeholders to move from the "Big Picture" (Sitemap) to "Specifics" (Wireframes) logically.
+    -->
+    <!-- Visualization & Content Choices:
+         - Sitemap: HTML-based nested lists (Tree View) -> Goal: Organize -> Best for hierarchical text data without SVG.
+         - Page Types Dist: Doughnut Chart (Chart.js) -> Goal: Inform -> Shows the balance of content vs. commerce pages.
+         - Wireframes: CSS Grid layouts -> Goal: Change/Interact -> Simulates layout without needing static images, allowing text interactions.
+         - UI Rules: Toggable Cards -> Goal: Inform -> Cleanly separates device-specific logic.
+    -->
+    <!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
+</head>
+<body class="min-h-screen flex flex-col">
+
+    <!-- Navigation Header -->
+    <header class="bg-white border-b border-stone-200 sticky top-0 z-50">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between h-16 items-center">
+                <div class="flex items-center">
+                    <span class="text-2xl font-bold serif tracking-wide text-stone-800">JEMILY <span class="text-sm font-sans font-normal text-stone-500 ml-2">Blueprint Explorer</span></span>
+                </div>
+                <nav class="flex space-x-8">
+                    <button onclick="switchTab('dashboard')" id="tab-dashboard" class="px-3 py-2 text-sm font-medium border-b-2 border-stone-800 text-stone-900 transition-colors">Architecture</button>
+                    <button onclick="switchTab('ux')" id="tab-ux" class="px-3 py-2 text-sm font-medium border-b-2 border-transparent text-stone-500 hover:text-stone-700 transition-colors">UI & UX Rules</button>
+                    <button onclick="switchTab('templates')" id="tab-templates" class="px-3 py-2 text-sm font-medium border-b-2 border-transparent text-stone-500 hover:text-stone-700 transition-colors">Page Templates</button>
+                    <button onclick="switchTab('tech')" id="tab-tech" class="px-3 py-2 text-sm font-medium border-b-2 border-transparent text-stone-500 hover:text-stone-700 transition-colors">Tech Specs</button>
+                </nav>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content Area -->
+    <main class="flex-grow max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 w-full">
+
+        <!-- TAB 1: DASHBOARD & ARCHITECTURE -->
+        <div id="view-dashboard" class="space-y-8 animate-fade-in">
+            
+            <div class="bg-white rounded-lg p-6 shadow-sm border border-stone-100">
+                <h2 class="text-2xl serif text-stone-800 mb-4">Architecture Overview</h2>
+                <p class="text-stone-600 mb-6">This section visualizes the hierarchical structure of the JEMILY platform. The site is designed with a clear separation between Commerce (Shop) and Content (Blog/Reviews), underpinned by a robust Customer Support framework.</p>
+                
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
+                    <!-- Stat 1 -->
+                    <div class="bg-stone-50 p-4 rounded-md border border-stone-200">
+                        <div class="text-sm uppercase tracking-wider text-stone-500 font-bold mb-1">Primary Pages</div>
+                        <div class="text-3xl serif text-stone-800">18+</div>
+                        <div class="text-xs text-stone-400 mt-2">Including dynamic category routes</div>
+                    </div>
+                    <!-- Stat 2 -->
+                    <div class="bg-stone-50 p-4 rounded-md border border-stone-200">
+                        <div class="text-sm uppercase tracking-wider text-stone-500 font-bold mb-1">Core Collections</div>
+                        <div class="text-3xl serif text-stone-800 flex items-center gap-2">
+                            <span class="text-blue-400">●</span> 2 <span class="text-rose-300">●</span>
+                        </div>
+                        <div class="text-xs text-stone-400 mt-2">AURAÉ (Blue) & SUCRÉE (Pink)</div>
+                    </div>
+                    <!-- Chart -->
+                    <div class="bg-white">
+                        <div class="chart-container">
+                            <canvas id="structureChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Interactive Sitemap -->
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                <div class="bg-white rounded-lg p-6 shadow-sm border border-stone-100 h-full">
+                    <div class="flex justify-between items-center mb-4">
+                        <h3 class="text-xl serif text-stone-800">Interactive Sitemap</h3>
+                        <span class="text-xs bg-stone-100 px-2 py-1 rounded text-stone-500">Click to expand</span>
+                    </div>
+                    <div id="sitemap-tree" class="font-mono text-sm overflow-y-auto max-h-[500px] pr-2">
+                        <!-- JS will populate this -->
+                    </div>
+                </div>
+
+                <div class="bg-stone-800 rounded-lg p-6 text-stone-50 h-full flex flex-col justify-center items-center text-center" id="node-details">
+                    <div class="p-4 rounded-full bg-stone-700 mb-4 text-4xl">🗺️</div>
+                    <h3 class="text-xl font-bold mb-2">Explore the Structure</h3>
+                    <p class="text-stone-400">Click on any node in the sitemap tree to view specific details, URLs, and functionality requirements for that section.</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- TAB 2: UX & UI RULES -->
+        <div id="view-ux" class="hidden space-y-8">
+            <div class="bg-white rounded-lg p-6 shadow-sm border border-stone-100">
+                <h2 class="text-2xl serif text-stone-800 mb-2">Global Experience Rules</h2>
+                <p class="text-stone-600 mb-6">Design guidelines focusing on navigation hierarchy and conversion optimization across devices.</p>
+
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                    <!-- Navigation Logic -->
+                    <div class="border border-stone-200 rounded-lg overflow-hidden">
+                        <div class="bg-stone-100 p-3 border-b border-stone-200 flex justify-between items-center">
+                            <h3 class="font-bold text-stone-700">Navigation Strategy</h3>
+                            <div class="flex bg-white rounded-md p-1 shadow-sm">
+                                <button onclick="setNavView('desktop')" id="btn-desktop" class="px-3 py-1 text-xs rounded bg-stone-800 text-white transition-all">Desktop</button>
+                                <button onclick="setNavView('mobile')" id="btn-mobile" class="px-3 py-1 text-xs rounded text-stone-500 hover:bg-stone-50 transition-all">Mobile</button>
+                            </div>
+                        </div>
+                        <div class="p-6 bg-white min-h-[200px]" id="nav-content">
+                            <!-- Dynamic Content -->
+                        </div>
+                    </div>
+
+                    <!-- Conversion Elements -->
+                    <div class="border border-stone-200 rounded-lg overflow-hidden">
+                        <div class="bg-stone-100 p-3 border-b border-stone-200">
+                            <h3 class="font-bold text-stone-700">Conversion Drivers</h3>
+                        </div>
+                        <div class="p-6 bg-white space-y-4">
+                            <div class="flex items-start gap-4 p-3 hover:bg-stone-50 rounded transition-colors cursor-default group">
+                                <div class="bg-green-100 text-green-700 p-2 rounded text-xl">💳</div>
+                                <div>
+                                    <h4 class="font-bold text-stone-800 group-hover:text-green-700 transition-colors">Installment Awareness</h4>
+                                    <p class="text-sm text-stone-600">Dynamic price breakdown ("Or 3 payments of X SAR") displayed on every price tag via Tabby/Tamara APIs.</p>
+                                </div>
+                            </div>
+                            <div class="flex items-start gap-4 p-3 hover:bg-stone-50 rounded transition-colors cursor-default group">
+                                <div class="bg-orange-100 text-orange-700 p-2 rounded text-xl">🚀</div>
+                                <div>
+                                    <h4 class="font-bold text-stone-800 group-hover:text-orange-700 transition-colors">Urgency Signals</h4>
+                                    <p class="text-sm text-stone-600">Sticky top bar announcing "Free shipping on orders over 250 SAR" to increase Average Order Value (AOV).</p>
+                                </div>
+                            </div>
+                            <div class="flex items-start gap-4 p-3 hover:bg-stone-50 rounded transition-colors cursor-default group">
+                                <div class="bg-blue-100 text-blue-700 p-2 rounded text-xl">🛒</div>
+                                <div>
+                                    <h4 class="font-bold text-stone-800 group-hover:text-blue-700 transition-colors">Sticky CTAs</h4>
+                                    <p class="text-sm text-stone-600">Mobile-first floating action bar ensuring "Add to Cart" is always accessible without scrolling.</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- TAB 3: PAGE TEMPLATES (Wireframe Sim) -->
+        <div id="view-templates" class="hidden space-y-8">
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
+                <!-- Controls & Context -->
+                <div class="lg:col-span-4 space-y-6">
+                    <div>
+                        <h2 class="text-2xl serif text-stone-800 mb-2">Wireframe Simulator</h2>
+                        <p class="text-stone-600 text-sm mb-4">Select a core page template to inspect its structural blueprint. Hover over blocks to read specific requirements.</p>
+                        
+                        <div class="space-y-2">
+                            <label class="text-xs font-bold text-stone-500 uppercase">Select Template</label>
+                            <select id="template-selector" onchange="renderWireframe(this.value)" class="w-full p-3 border border-stone-300 rounded-md bg-white text-stone-800 focus:ring-2 focus:ring-stone-400 outline-none shadow-sm">
+                                <option value="home">Home Page (Conversion)</option>
+                                <option value="product">Product Page (Detail)</option>
+                                <option value="checkout">Checkout (Flow)</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <!-- Info Panel -->
+                    <div id="wireframe-info" class="bg-stone-800 text-stone-100 p-6 rounded-lg shadow-lg transition-all duration-300">
+                        <div class="uppercase text-xs tracking-widest text-stone-400 mb-2">Component Details</div>
+                        <h3 class="text-xl serif font-bold mb-3 text-white" id="wf-title">Hover a block</h3>
+                        <p class="text-sm text-stone-300 leading-relaxed" id="wf-desc">Interact with the wireframe on the right to see architectural specifications for each section.</p>
+                        <div id="wf-meta" class="mt-4 pt-4 border-t border-stone-600 text-xs text-stone-400 hidden">
+                            <!-- Dynamic extra info -->
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Canvas -->
+                <div class="lg:col-span-8">
+                    <div class="bg-stone-200 p-8 rounded-xl overflow-hidden shadow-inner min-h-[600px] flex justify-center">
+                        <!-- Mobile/Desktop Simulation Container -->
+                        <div id="wireframe-stage" class="bg-white w-full max-w-2xl shadow-2xl transition-all duration-500 rounded-md overflow-hidden flex flex-col relative">
+                            <!-- Dynamic Content Injected Here -->
+                        </div>
+                    </div>
+                    <div class="flex justify-center mt-4 gap-4">
+                        <span class="text-xs text-stone-400 flex items-center gap-1"><span class="w-3 h-3 bg-blue-100 border border-blue-300 block"></span> Interactive</span>
+                        <span class="text-xs text-stone-400 flex items-center gap-1"><span class="w-3 h-3 bg-stone-50 border border-stone-200 block"></span> Static</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- TAB 4: TECH SPECS -->
+        <div id="view-tech" class="hidden space-y-8">
+            <div class="bg-white rounded-lg p-8 shadow-sm border border-stone-100">
+                <h2 class="text-2xl serif text-stone-800 mb-6">Technical & SEO Specifications</h2>
+                
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-12">
+                    <div>
+                        <h3 class="font-bold text-stone-900 border-b border-stone-200 pb-2 mb-4">SEO Architecture</h3>
+                        <ul class="space-y-4">
+                            <li class="flex items-start gap-3">
+                                <span class="text-green-500 font-bold">✓</span>
+                                <div>
+                                    <span class="font-bold text-stone-700">Schema Markup</span>
+                                    <p class="text-sm text-stone-500">JSON-LD implementation for <code>Product</code>, <code>Review</code>, and <code>BreadcrumbList</code> to enhance rich snippets.</p>
+                                </div>
+                            </li>
+                            <li class="flex items-start gap-3">
+                                <span class="text-green-500 font-bold">✓</span>
+                                <div>
+                                    <span class="font-bold text-stone-700">Meta Titles</span>
+                                    <p class="text-sm text-stone-500">Standardized format: <code>[Product Name] | JEMILY Saudi Luxury Body Care</code>.</p>
+                                </div>
+                            </li>
+                            <li class="flex items-start gap-3">
+                                <span class="text-green-500 font-bold">✓</span>
+                                <div>
+                                    <span class="font-bold text-stone-700">Performance</span>
+                                    <p class="text-sm text-stone-500">WebP image serving and lazy-loading for UGC galleries to maintain high Core Web Vitals.</p>
+                                </div>
+                            </li>
+                        </ul>
+                    </div>
+
+                    <div>
+                        <h3 class="font-bold text-stone-900 border-b border-stone-200 pb-2 mb-4">Payment & Logistics</h3>
+                        <ul class="space-y-4">
+                            <li class="flex items-start gap-3">
+                                <span class="text-blue-500 font-bold">➜</span>
+                                <div>
+                                    <span class="font-bold text-stone-700">Payment Gateway Priority</span>
+                                    <p class="text-sm text-stone-500">1. Apple Pay (Speed) <br> 2. Mada / Credit Card <br> 3. Tabby / Tamara (BNPL)</p>
+                                </div>
+                            </li>
+                            <li class="flex items-start gap-3">
+                                <span class="text-blue-500 font-bold">➜</span>
+                                <div>
+                                    <span class="font-bold text-stone-700">Trust Signals</span>
+                                    <p class="text-sm text-stone-500">Secure SSL badges and "Fast 1-3 Day Delivery across KSA" prominence in checkout.</p>
+                                </div>
+                            </li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </main>
+
+    <footer class="bg-white border-t border-stone-200 mt-auto">
+        <div class="max-w-7xl mx-auto px-4 py-6 sm:px-6 lg:px-8 text-center text-stone-400 text-sm">
+            <p>Generated Interactive Blueprint based on JEMILY Store Architecture v1.0</p>
+        </div>
+    </footer>
+
+    <script>
+        // --- Data Models ---
+        
+        // Sitemap Data
+        const sitemapData = {
+            id: 'root', label: 'Home (/)', type: 'page', children: [
+                { id: 'shop', label: 'Shop (/shop)', type: 'category', children: [
+                    { id: 'bundles', label: 'Bundles (/shop/bundles)', type: 'page', children: [
+                        { id: 'prod-aurae-set', label: 'JEMILY AURAÉ SET', type: 'product', url: '/product/jemily-aurae-set' },
+                        { id: 'prod-sucree-set', label: 'JEMILY SUCRÉE SET', type: 'product', url: '/product/jemily-sucree-set' }
+                    ]},
+                    { id: 'collections', label: 'Collections (/shop/collections)', type: 'page', children: [
+                        { id: 'col-aurae', label: 'AURAÉ (Blue Theme)', type: 'collection', desc: 'Deep, refreshing notes.' },
+                        { id: 'col-sucree', label: 'SUCRÉE (Pink Theme)', type: 'collection', desc: 'Sweet, gourmand notes.' }
+                    ]},
+                    { id: 'cats', label: 'Product Categories', type: 'category', desc: 'Lotion, Scrub, Butter' }
+                ]},
+                { id: 'about', label: 'About Us (/about)', type: 'page' },
+                { id: 'content', label: 'Community', type: 'category', children: [
+                    { id: 'blog', label: 'Blog (/blog)', type: 'page' },
+                    { id: 'reviews', label: 'Reviews / UGC (/reviews)', type: 'page' }
+                ]},
+                { id: 'support', label: 'Support', type: 'category', children: [
+                    { id: 'faq', label: 'FAQ (/faq)', type: 'page' },
+                    { id: 'contact', label: 'Contact Us (/contact)', type: 'page' }
+                ]},
+                { id: 'account', label: 'Checkout Flow', type: 'category', children: [
+                    { id: 'cart', label: 'Cart (/cart)', type: 'page' },
+                    { id: 'checkout', label: 'Checkout (/checkout)', type: 'page' },
+                    { id: 'success', label: 'Success (/order/thank-you)', type: 'page' }
+                ]}
+            ]
+        };
+
+        // Wireframe Data
+        const wireframes = {
+            home: [
+                { id: 'topbar', name: 'Top Bar', class: 'h-8 bg-stone-900 text-white flex items-center justify-center text-xs', content: 'Free shipping on orders over 250 SAR', desc: 'Urgency signal to boost Average Order Value.' },
+                { id: 'nav', name: 'Navigation', class: 'h-16 border-b flex items-center justify-between px-6 bg-white', content: 'Logo | Menu | Cart', desc: 'Standard Desktop Nav. On mobile, this becomes a sticky header with Hamburger menu.' },
+                { id: 'hero', name: 'Hero Section', class: 'h-64 bg-stone-300 flex items-center justify-center relative', content: 'Video/Image: Saudi Luxury, Bottled', desc: 'High-end lifestyle video. Headline: "Saudi Luxury, Bottled." CTA: Shop Bundles. Sets the tone immediately.' },
+                { id: 'scent', name: 'Scent Choice', class: 'grid grid-cols-2 h-48', isGrid: true, children: [
+                    { class: 'bg-blue-100 flex items-center justify-center flex-col hover:bg-blue-200 transition cursor-pointer', content: 'AURAÉ (Blue)', desc: 'Direct path to Blue Collection. Deep, refreshing notes.' },
+                    { class: 'bg-pink-100 flex items-center justify-center flex-col hover:bg-pink-200 transition cursor-pointer', content: 'SUCRÉE (Pink)', desc: 'Direct path to Pink Collection. Sweet, gourmand notes.' }
+                ], desc: 'Split-screen navigation to segment users by scent preference immediately.' },
+                { id: 'value', name: 'Value Prop', class: 'h-24 bg-stone-50 flex justify-around items-center border-y border-stone-200', content: '🇸🇦 Made in KSA | 🌿 Organic | 💎 Luxury', desc: 'Trust badges emphasizing local origin and premium quality.' },
+                { id: 'bestsellers', name: 'Best Sellers', class: 'h-40 p-4 flex gap-2 overflow-x-hidden bg-white', content: '[Card] [Card] [Card] [Card]', desc: 'Carousel mixing individual products and bundles to drive discovery.' },
+                { id: 'ugc', name: 'UGC / Instagram', class: 'h-40 grid grid-cols-4 gap-1 p-4 bg-stone-50', content: '[Img] [Img] [Img] [Img]', desc: 'Social proof. "Shop the Look" grid showing real customers.' },
+                { id: 'footer', name: 'Footer', class: 'h-32 bg-stone-900 text-stone-500 p-6', content: 'Links | Newsletter | Social', desc: 'Standard footer with payment icons and quick links.' }
+            ],
+            product: [
+                { id: 'nav', name: 'Navigation', class: 'h-16 border-b flex items-center justify-between px-6 bg-white', content: 'Logo | Menu | Cart', desc: 'Consistent global navigation.' },
+                { id: 'main', name: 'Product Layout', class: 'grid grid-cols-1 md:grid-cols-2 gap-6 p-6 bg-white', isGrid: true, children: [
+                    { class: 'bg-stone-200 h-64 md:h-96 rounded', content: 'Gallery (4:5 Ratio)', desc: 'High-res images with zoom. Includes lifestyle shots of texture.' },
+                    { class: 'flex flex-col gap-4', content: '', isContainer: true, children: [
+                        { class: 'h-8 bg-transparent font-serif text-2xl', content: 'JEMILY AURAÉ LOTION', desc: 'H1 Title. Clear and prominent.' },
+                        { class: 'h-6 text-stone-500', content: '80 SAR | Or 3x 26 SAR (Tabby)', desc: 'Price + Installment breakdown (Critical conversion element).' },
+                        { class: 'h-8 w-24 bg-blue-100 text-blue-800 text-xs flex items-center justify-center rounded-full', content: 'Scent: Auraé', desc: 'Scent badge to confirm selection.' },
+                        { class: 'h-12 bg-stone-800 text-white flex items-center justify-center rounded shadow-lg mt-4', content: 'Add to Cart', desc: 'Primary CTA. On mobile, this becomes a sticky floating bar.' },
+                        { class: 'border-t border-b py-2 mt-4', content: '▼ The Ritual (Accordion)', desc: 'Educational content: How to layer scrub, butter, and lotion.' },
+                        { class: 'border-b py-2', content: '▼ Ingredients (Accordion)', desc: 'Highlighting key active ingredients like Shea Butter, Oud.' }
+                    ], desc: 'Product details column.'}
+                ], desc: 'The core conversion page. Note the 4:5 image ratio and installment pricing prominence.' },
+                { id: 'upsell', name: 'Bundle Upsell', class: 'h-32 m-6 bg-stone-50 border border-stone-200 p-4 rounded flex items-center justify-between', content: 'Complete the Routine? Get the Bundle (Save 20%) ->', desc: 'Dynamic widget. If viewing a lotion, suggest the full set.' }
+            ],
+            checkout: [
+                { id: 'header', name: 'Simple Header', class: 'h-16 border-b flex items-center justify-center bg-white', content: '🔒 Secure Checkout', desc: 'Distraction-free header. Removes navigation links to prevent exit.' },
+                { id: 'accordion', name: 'Step-less Flow', class: 'p-6 space-y-4 max-w-lg mx-auto', isContainer: true, children: [
+                    { class: 'border border-green-500 bg-green-50 p-4 rounded', content: '1. Contact Info (✓)', desc: 'Auto-fill enabled.' },
+                    { class: 'border border-stone-300 p-4 rounded bg-white', content: '2. Shipping Address', desc: 'Address suggestions API.' },
+                    { class: 'border border-stone-800 p-4 rounded bg-stone-50 shadow-md', content: '3. Payment Method', isContainer: true, children: [
+                        { class: 'p-2 border mb-2 rounded flex justify-between bg-white', content: ' Apple Pay', desc: 'Priority 1: Quickest checkout method.' },
+                        { class: 'p-2 border mb-2 rounded flex justify-between bg-white', content: '💳 Credit Card / Mada', desc: 'Standard payment.' },
+                        { class: 'p-2 border mb-2 rounded flex justify-between bg-white', content: 'Tabby / Tamara', desc: 'Priority 3: BNPL options with deferred payment icons.' }
+                    ], desc: 'Payment selection logic prioritizes speed (Apple Pay) then flexibility (BNPL).' }
+                ], desc: 'Single-page accordion design to reduce drop-offs.' },
+                { id: 'trust', name: 'Trust Badges', class: 'h-12 flex justify-center gap-4 text-xs text-stone-400', content: 'SSL Secure | 1-3 Day Delivery', desc: 'Reassurance at the point of payment.' }
+            ]
+        };
+
+        // --- Logic ---
+
+        // Tab Switching
+        function switchTab(tabId) {
+            // Update buttons
+            ['dashboard', 'ux', 'templates', 'tech'].forEach(id => {
+                const btn = document.getElementById(`tab-${id}`);
+                const view = document.getElementById(`view-${id}`);
+                if (id === tabId) {
+                    btn.classList.remove('border-transparent', 'text-stone-500');
+                    btn.classList.add('border-stone-800', 'text-stone-900');
+                    view.classList.remove('hidden');
+                } else {
+                    btn.classList.add('border-transparent', 'text-stone-500');
+                    btn.classList.remove('border-stone-800', 'text-stone-900');
+                    view.classList.add('hidden');
+                }
+            });
+
+            // Trigger chart resize if dashboard
+            if (tabId === 'dashboard' && window.myChart) {
+                window.myChart.resize();
+            }
+        }
+
+        // Render Sitemap Tree
+        function renderSitemap(node, container, level = 0) {
+            const el = document.createElement('div');
+            el.className = 'mb-1';
+            
+            const nodeContent = document.createElement('div');
+            nodeContent.className = 'tree-node flex items-center hover:bg-stone-50 p-1 rounded group';
+            nodeContent.innerHTML = `
+                <div class="tree-connector"></div>
+                <span class="mr-2 text-xs text-stone-400">${node.type === 'category' ? '📁' : node.type === 'product' ? '🧴' : node.type === 'collection' ? '🎨' : '📄'}</span>
+                <span class="text-sm font-medium ${level === 0 ? 'font-bold text-stone-900' : 'text-stone-700'}">${node.label}</span>
+            `;
+            
+            // Interaction
+            nodeContent.onclick = (e) => {
+                e.stopPropagation();
+                // Highlight
+                document.querySelectorAll('.tree-node').forEach(n => n.classList.remove('bg-stone-100'));
+                nodeContent.classList.add('bg-stone-100');
+                
+                // Show Details
+                const detailsPanel = document.getElementById('node-details');
+                detailsPanel.classList.remove('bg-stone-800', 'text-stone-50');
+                detailsPanel.classList.add('bg-white', 'text-stone-800', 'border', 'border-stone-200');
+                detailsPanel.innerHTML = `
+                    <div class="w-full text-left">
+                        <span class="text-xs uppercase tracking-wider text-stone-400 font-bold">${node.type}</span>
+                        <h3 class="text-2xl serif font-bold mb-2">${node.label.split('(')[0]}</h3>
+                        <code class="block bg-stone-100 p-2 rounded text-xs mb-4 text-stone-600">${node.url || node.label.match(/\((.*?)\)/)?.[1] || 'Container'}</code>
+                        
+                        <div class="space-y-3">
+                            <div>
+                                <h4 class="font-bold text-sm text-stone-900">Purpose</h4>
+                                <p class="text-sm text-stone-600">${node.desc || 'Navigation and structure.'}</p>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            };
+
+            el.appendChild(nodeContent);
+
+            if (node.children) {
+                const childrenContainer = document.createElement('div');
+                childrenContainer.style.marginLeft = '24px';
+                childrenContainer.className = 'border-l border-stone-200';
+                node.children.forEach(child => renderSitemap(child, childrenContainer, level + 1));
+                el.appendChild(childrenContainer);
+            }
+
+            container.appendChild(el);
+        }
+
+        // UX/UI Nav Toggle
+        function setNavView(mode) {
+            const container = document.getElementById('nav-content');
+            const btnDesktop = document.getElementById('btn-desktop');
+            const btnMobile = document.getElementById('btn-mobile');
+
+            if (mode === 'desktop') {
+                btnDesktop.className = 'px-3 py-1 text-xs rounded bg-stone-800 text-white transition-all shadow-sm';
+                btnMobile.className = 'px-3 py-1 text-xs rounded text-stone-500 hover:bg-stone-50 transition-all';
+                container.innerHTML = `
+                    <div class="flex items-center justify-between border-b pb-4 mb-4">
+                        <div class="font-serif font-bold text-xl">JEMILY</div>
+                        <div class="space-x-4 text-sm text-stone-600">
+                            <span>Home</span>
+                            <span class="font-bold text-stone-900">Shop ▾</span>
+                            <span>Blog</span>
+                            <span>About</span>
+                        </div>
+                        <div class="flex gap-3 text-stone-400">
+                            <span>🔍</span><span>👤</span><span>🛒 <span class="text-xs bg-stone-800 text-white rounded-full px-1">2</span></span>
+                        </div>
+                    </div>
+                    <ul class="text-sm space-y-2 text-stone-600">
+                        <li>• <strong>Left:</strong> High-res Logo</li>
+                        <li>• <strong>Center:</strong> Main Links with Dropdowns</li>
+                        <li>• <strong>Right:</strong> Search, Account, Cart Badge (Live Subtotal)</li>
+                    </ul>
+                `;
+            } else {
+                btnMobile.className = 'px-3 py-1 text-xs rounded bg-stone-800 text-white transition-all shadow-sm';
+                btnDesktop.className = 'px-3 py-1 text-xs rounded text-stone-500 hover:bg-stone-50 transition-all';
+                container.innerHTML = `
+                    <div class="border border-stone-300 rounded h-64 relative bg-stone-50 flex flex-col">
+                        <!-- Header -->
+                        <div class="h-12 bg-white flex items-center justify-between px-3 shadow-sm z-10">
+                            <span>🍔</span>
+                            <span class="font-serif font-bold">JEMILY</span>
+                            <span>🛒</span>
+                        </div>
+                        <!-- Content -->
+                        <div class="flex-grow flex items-center justify-center text-stone-300 text-4xl">Content</div>
+                        <!-- Sticky Footer -->
+                        <div class="h-14 bg-white border-t flex items-center justify-around text-xs text-stone-500 z-10">
+                            <div class="flex flex-col items-center"><span>🏠</span>Home</div>
+                            <div class="flex flex-col items-center"><span>🔍</span>Search</div>
+                            <div class="flex flex-col items-center text-stone-900 font-bold"><span>🛍️</span>Cart</div>
+                            <div class="flex flex-col items-center"><span>👤</span>Account</div>
+                        </div>
+                    </div>
+                    <ul class="text-sm space-y-2 text-stone-600 mt-4">
+                        <li>• <strong>Sticky Header:</strong> Hamburger, Logo, Cart Icon</li>
+                        <li>• <strong>Sticky Footer:</strong> Thumb-reachable navigation</li>
+                        <li>• <strong>Priority:</strong> Shop -> Bundles -> Collections</li>
+                    </ul>
+                `;
+            }
+        }
+
+        // Wireframe Renderer
+        function renderWireframe(templateKey) {
+            const stage = document.getElementById('wireframe-stage');
+            stage.innerHTML = ''; // Clear
+            const data = wireframes[templateKey];
+
+            data.forEach(block => {
+                const el = document.createElement('div');
+                el.className = `wireframe-box border border-dashed border-stone-300 p-2 m-1 relative cursor-help ${block.class}`;
+                
+                // Content
+                if (block.isGrid) {
+                    block.children.forEach(child => {
+                        const childEl = document.createElement('div');
+                        // Apply classes
+                        childEl.className = `${child.class} border border-stone-200 p-2 m-1 text-center flex items-center justify-center text-sm font-medium text-stone-600 wireframe-box`;
+                        childEl.innerHTML = child.content;
+                        
+                        // Recursive Container logic for deeper nesting (Product Page Details)
+                        if (child.isContainer && child.children) {
+                            childEl.innerHTML = '';
+                            childEl.className = child.class + ' flex flex-col';
+                            child.children.forEach(grandChild => {
+                                const gcEl = document.createElement('div');
+                                gcEl.className = `${grandChild.class} border border-stone-100 p-1 w-full text-center text-xs wireframe-box hover:bg-white`;
+                                gcEl.textContent = grandChild.content;
+                                gcEl.onmouseenter = (e) => showWireframeInfo(grandChild, e);
+                                childEl.appendChild(gcEl);
+                            });
+                        }
+
+                        childEl.onmouseenter = (e) => {
+                            e.stopPropagation();
+                            showWireframeInfo(child, e);
+                        };
+                        el.appendChild(childEl);
+                    });
+                } else if (block.isContainer) {
+                    // Similar to grid but flex col usually
+                    block.children.forEach(child => {
+                        const childEl = document.createElement('div');
+                        // Check if child is a container too (Checkout payment options)
+                        if (child.isContainer) {
+                            childEl.className = child.class;
+                            child.children.forEach(gc => {
+                                const gcEl = document.createElement('div');
+                                gcEl.className = gc.class + ' wireframe-box hover:bg-stone-50';
+                                gcEl.textContent = gc.content;
+                                gcEl.onmouseenter = (e) => showWireframeInfo(gc, e);
+                                childEl.appendChild(gcEl);
+                            });
+                        } else {
+                            childEl.className = child.class + ' wireframe-box hover:bg-stone-50';
+                            childEl.textContent = child.content;
+                            childEl.onmouseenter = (e) => showWireframeInfo(child, e);
+                        }
+                        childEl.appendChild(document.createElement('br')); // Force break if needed or rely on flex
+                        el.appendChild(childEl);
+                    });
+                } else {
+                    el.innerHTML = block.content;
+                }
+
+                // Interaction
+                el.onmouseenter = (e) => showWireframeInfo(block, e);
+                stage.appendChild(el);
+            });
+        }
+
+        function showWireframeInfo(block, e) {
+            // Remove previous selection
+            document.querySelectorAll('.wireframe-selected').forEach(el => el.classList.remove('wireframe-selected'));
+            // Add selection to target (simple approximation)
+            if(e.target.classList.contains('wireframe-box')) e.target.classList.add('wireframe-selected');
+
+            document.getElementById('wf-title').textContent = block.name || block.content.substring(0, 20) + '...';
+            document.getElementById('wf-desc').textContent = block.desc || 'No specific requirements listed.';
+        }
+
+        // --- Initialization ---
+        document.addEventListener('DOMContentLoaded', () => {
+            // Init Sitemap
+            renderSitemap(sitemapData, document.getElementById('sitemap-tree'));
+            
+            // Init Nav View
+            setNavView('desktop');
+
+            // Init Wireframe
+            renderWireframe('home');
+
+            // Init Chart
+            const ctx = document.getElementById('structureChart').getContext('2d');
+            window.myChart = new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels: ['Shop Pages', 'Content/Blog', 'Support/Legal', 'Account/Checkout'],
+                    datasets: [{
+                        data: [8, 5, 4, 3], // Approximate counts from sitemap
+                        backgroundColor: ['#D6D3D1', '#E7E5E4', '#F5F5F4', '#44403C'],
+                        borderWidth: 0
+                    }]
+                },
+                options: {
+                    maintainAspectRatio: false,
+                    responsive: true,
+                    plugins: {
+                        legend: { position: 'right' },
+                        tooltip: { callbacks: { label: (ctx) => ` ${ctx.label}: ${ctx.raw} pages` } }
+                    }
+                }
+            });
+        });
+
+    </script>
+</body>
+</html>
